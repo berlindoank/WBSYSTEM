@@ -1,0 +1,8 @@
+{
+  "name": "TimbangNusa Agro & Logistik",
+  "description": "Aplikasi jembatan timbang terpadu untuk bisnis agro (sawit, karet), tambang, kayu, kertas, batu, pasir dengan fitur potongan buah sortasi, kontrak & DO transportir CPO, dan ekspor laporan lengkap.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

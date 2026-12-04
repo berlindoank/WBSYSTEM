@@ -1,0 +1,583 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII operator profile record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "seeded", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for authenticated user email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "CommodityConfig": {
+      "title": "CommodityConfig",
+      "description": "Agro, mining, timber, paper, stone, and sand commodity master configuration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Sawit", "CPO & Turunan", "Karet", "Tambang", "Kayu", "Kertas", "Batu & Pasir", "Lainnya"],
+          "maxLength": 40
+        },
+        "unitLabel": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "supportsFruitGrading": {
+          "type": "boolean"
+        },
+        "supportsCpoContract": {
+          "type": "boolean"
+        },
+        "defaultPriceRp": {
+          "type": "number"
+        },
+        "defaultDeductionPercent": {
+          "type": "number"
+        },
+        "defaultGradeOptions": {
+          "type": "array"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "category",
+        "unitLabel",
+        "supportsFruitGrading",
+        "supportsCpoContract",
+        "defaultPriceRp",
+        "defaultDeductionPercent",
+        "defaultGradeOptions",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CpoContract": {
+      "title": "CpoContract",
+      "description": "CPO sales and transporter freight contract with quota and shrinkage tolerance.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contractNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "transporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "commodityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quotaKg": {
+          "type": "number"
+        },
+        "pricePerKg": {
+          "type": "number"
+        },
+        "transportRatePerKg": {
+          "type": "number"
+        },
+        "tolerancePercent": {
+          "type": "number"
+        },
+        "validFrom": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "validUntil": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Selesai", "Draft"],
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "contractNumber",
+        "buyerName",
+        "transporterName",
+        "commodityName",
+        "quotaKg",
+        "pricePerKg",
+        "transportRatePerKg",
+        "tolerancePercent",
+        "validFrom",
+        "validUntil",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CpoDeliveryOrder": {
+      "title": "CpoDeliveryOrder",
+      "description": "CPO Delivery Order (DO) tied to a parent contract.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "doNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contractId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contractNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "transporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "destinationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "allocatedKg": {
+          "type": "number"
+        },
+        "ffaTargetMax": {
+          "type": "number"
+        },
+        "moistureTargetMax": {
+          "type": "number"
+        },
+        "impuritiesTargetMax": {
+          "type": "number"
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Berjalan", "Terpenuhi", "Ditutup"],
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "doNumber",
+        "contractId",
+        "contractNumber",
+        "transporterName",
+        "destinationName",
+        "allocatedKg",
+        "ffaTargetMax",
+        "moistureTargetMax",
+        "impuritiesTargetMax",
+        "issueDate",
+        "dueDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeighTicket": {
+      "title": "WeighTicket",
+      "description": "Weighbridge transaction ticket including vehicle, origin, driver, fruit grading, and CPO contract/DO fields.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "transactionType": {
+          "type": "string",
+          "enum": ["Penerimaan", "Pengiriman"],
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Timbang 1", "Selesai", "Dibatalkan"],
+          "maxLength": 20
+        },
+        "commodityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "commodityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "commodityCategory": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "gradeOrVariety": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "plateNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "vehicleType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "destinationOrPartner": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "driverPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "driverLicense": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "transporterCompany": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "suratJalanNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "weighInAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "weighOutAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "firstWeightKg": {
+          "type": "number"
+        },
+        "secondWeightKg": {
+          "type": "number"
+        },
+        "brutoKg": {
+          "type": "number"
+        },
+        "taraKg": {
+          "type": "number"
+        },
+        "nettoAwalKg": {
+          "type": "number"
+        },
+        "totalDeductionPercent": {
+          "type": "number"
+        },
+        "totalDeductionKg": {
+          "type": "number"
+        },
+        "nettoBersihKg": {
+          "type": "number"
+        },
+        "fruitGrading": {
+          "type": "object"
+        },
+        "unitPriceRp": {
+          "type": "number"
+        },
+        "totalValueRp": {
+          "type": "number"
+        },
+        "contractId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contractNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "doId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "doNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sealTopNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sealBottomNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "loadingTempC": {
+          "type": "number"
+        },
+        "ffaPercent": {
+          "type": "number"
+        },
+        "moisturePercent": {
+          "type": "number"
+        },
+        "impuritiesPercent": {
+          "type": "number"
+        },
+        "destinationWeightKg": {
+          "type": "number"
+        },
+        "operatorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "ticketNumber",
+        "transactionType",
+        "status",
+        "commodityId",
+        "commodityName",
+        "commodityCategory",
+        "gradeOrVariety",
+        "plateNumber",
+        "vehicleType",
+        "origin",
+        "destinationOrPartner",
+        "driverName",
+        "driverPhone",
+        "driverLicense",
+        "transporterCompany",
+        "suratJalanNumber",
+        "weighInAt",
+        "firstWeightKg",
+        "brutoKg",
+        "taraKg",
+        "nettoAwalKg",
+        "totalDeductionPercent",
+        "totalDeductionKg",
+        "nettoBersihKg",
+        "fruitGrading",
+        "unitPriceRp",
+        "totalValueRp",
+        "contractNumber",
+        "doNumber",
+        "sealTopNumber",
+        "sealBottomNumber",
+        "operatorName",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operator profile records (non-PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII storage for operator email."
+    },
+    "/commodities/{commodityId}": {
+      "schema": { "$ref": "#/entities/CommodityConfig" },
+      "description": "Master commodity configurations owned by the workspace operator."
+    },
+    "/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/CpoContract" },
+      "description": "CPO contracts owned by the workspace operator."
+    },
+    "/deliveryOrders/{doId}": {
+      "schema": { "$ref": "#/entities/CpoDeliveryOrder" },
+      "description": "CPO Delivery Orders linked to contracts."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/WeighTicket" },
+      "description": "Weighbridge tickets across all commodities."
+    }
+  }
+}

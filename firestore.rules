@@ -1,0 +1,462 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'berlinwasnaf@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function isPosNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    // 3. Entity Validation Blueprints (No existing() or diff() inside helpers)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'seeded', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommodity(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'category', 'unitLabel',
+          'supportsFruitGrading', 'supportsCpoContract',
+          'defaultPriceRp', 'defaultDeductionPercent',
+          'defaultGradeOptions', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'category', 'unitLabel',
+          'supportsFruitGrading', 'supportsCpoContract',
+          'defaultPriceRp', 'defaultDeductionPercent',
+          'defaultGradeOptions', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.category in ['Sawit', 'CPO & Turunan', 'Karet', 'Tambang', 'Kayu', 'Kertas', 'Batu & Pasir', 'Lainnya']
+        && data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 20
+        && data.supportsFruitGrading is bool
+        && data.supportsCpoContract is bool
+        && isNonNegNumber(data.defaultPriceRp)
+        && isNonNegNumber(data.defaultDeductionPercent)
+        && data.defaultGradeOptions is list
+        && data.defaultGradeOptions.size() <= 20
+        && (data.defaultGradeOptions.size() == 0 || (data.defaultGradeOptions[0] is string && data.defaultGradeOptions[0].size() <= 100))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContract(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'contractNumber', 'buyerName', 'transporterName',
+          'commodityName', 'quotaKg', 'pricePerKg', 'transportRatePerKg',
+          'tolerancePercent', 'validFrom', 'validUntil', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'contractNumber', 'buyerName', 'transporterName',
+          'commodityName', 'quotaKg', 'pricePerKg', 'transportRatePerKg',
+          'tolerancePercent', 'validFrom', 'validUntil', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.contractNumber is string && data.contractNumber.size() >= 1 && data.contractNumber.size() <= 80
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 160
+        && data.transporterName is string && data.transporterName.size() >= 1 && data.transporterName.size() <= 160
+        && data.commodityName is string && data.commodityName.size() >= 1 && data.commodityName.size() <= 120
+        && isPosNumber(data.quotaKg)
+        && isNonNegNumber(data.pricePerKg)
+        && isNonNegNumber(data.transportRatePerKg)
+        && isNonNegNumber(data.tolerancePercent)
+        && data.validFrom is string && data.validFrom.size() <= 20
+        && data.validUntil is string && data.validUntil.size() <= 20
+        && data.status is string && data.status.size() <= 20
+        && data.status in ['Aktif', 'Selesai', 'Draft']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryOrder(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'doNumber', 'contractId', 'contractNumber',
+          'transporterName', 'destinationName', 'allocatedKg',
+          'ffaTargetMax', 'moistureTargetMax', 'impuritiesTargetMax',
+          'issueDate', 'dueDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'doNumber', 'contractId', 'contractNumber',
+          'transporterName', 'destinationName', 'allocatedKg',
+          'ffaTargetMax', 'moistureTargetMax', 'impuritiesTargetMax',
+          'issueDate', 'dueDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.doNumber is string && data.doNumber.size() >= 1 && data.doNumber.size() <= 80
+        && isValidId(data.contractId)
+        && data.contractNumber is string && data.contractNumber.size() >= 1 && data.contractNumber.size() <= 80
+        && data.transporterName is string && data.transporterName.size() >= 1 && data.transporterName.size() <= 160
+        && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 160
+        && isPosNumber(data.allocatedKg)
+        && isNonNegNumber(data.ffaTargetMax)
+        && isNonNegNumber(data.moistureTargetMax)
+        && isNonNegNumber(data.impuritiesTargetMax)
+        && data.issueDate is string && data.issueDate.size() <= 20
+        && data.dueDate is string && data.dueDate.size() <= 20
+        && data.status is string && data.status.size() <= 20
+        && data.status in ['Berjalan', 'Terpenuhi', 'Ditutup']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFruitGradingMap(fg) {
+      return fg is map
+        && fg.keys().hasAll([
+          'airHujanPercent', 'sampahTangkaiPercent', 'pasirLumpurPercent',
+          'buahMentahJanjang', 'buahMentahPercent',
+          'buahMengkalJanjang', 'buahMengkalPercent',
+          'buahBusukJanjang', 'buahBusukPercent',
+          'tangkaiPanjangJanjang', 'tangkaiPanjangPercent',
+          'potonganLainPercent', 'potonganTetapKg',
+          'totalJanjang', 'bjrKg', 'keteranganSortasi'
+        ])
+        && fg.keys().hasOnly([
+          'airHujanPercent', 'sampahTangkaiPercent', 'pasirLumpurPercent',
+          'buahMentahJanjang', 'buahMentahPercent',
+          'buahMengkalJanjang', 'buahMengkalPercent',
+          'buahBusukJanjang', 'buahBusukPercent',
+          'tangkaiPanjangJanjang', 'tangkaiPanjangPercent',
+          'potonganLainPercent', 'potonganTetapKg',
+          'totalJanjang', 'bjrKg', 'keteranganSortasi'
+        ])
+        && isNonNegNumber(fg.airHujanPercent)
+        && isNonNegNumber(fg.sampahTangkaiPercent)
+        && isNonNegNumber(fg.pasirLumpurPercent)
+        && isNonNegNumber(fg.buahMentahJanjang)
+        && isNonNegNumber(fg.buahMentahPercent)
+        && isNonNegNumber(fg.buahMengkalJanjang)
+        && isNonNegNumber(fg.buahMengkalPercent)
+        && isNonNegNumber(fg.buahBusukJanjang)
+        && isNonNegNumber(fg.buahBusukPercent)
+        && isNonNegNumber(fg.tangkaiPanjangJanjang)
+        && isNonNegNumber(fg.tangkaiPanjangPercent)
+        && isNonNegNumber(fg.potonganLainPercent)
+        && isNonNegNumber(fg.potonganTetapKg)
+        && isNonNegNumber(fg.totalJanjang)
+        && isNonNegNumber(fg.bjrKg)
+        && fg.keteranganSortasi is string && fg.keteranganSortasi.size() <= 300;
+    }
+
+    function isValidWeighTicket(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'ticketNumber', 'transactionType', 'status',
+          'commodityId', 'commodityName', 'commodityCategory', 'gradeOrVariety',
+          'plateNumber', 'vehicleType', 'origin', 'destinationOrPartner',
+          'driverName', 'driverPhone', 'driverLicense', 'transporterCompany',
+          'suratJalanNumber', 'weighInAt', 'weighOutAt',
+          'firstWeightKg', 'secondWeightKg', 'brutoKg', 'taraKg', 'nettoAwalKg',
+          'totalDeductionPercent', 'totalDeductionKg', 'nettoBersihKg',
+          'fruitGrading', 'unitPriceRp', 'totalValueRp',
+          'contractId', 'contractNumber', 'doId', 'doNumber',
+          'sealTopNumber', 'sealBottomNumber', 'loadingTempC',
+          'ffaPercent', 'moisturePercent', 'impuritiesPercent',
+          'destinationWeightKg', 'operatorName', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'ticketNumber', 'transactionType', 'status',
+          'commodityId', 'commodityName', 'commodityCategory', 'gradeOrVariety',
+          'plateNumber', 'vehicleType', 'origin', 'destinationOrPartner',
+          'driverName', 'driverPhone', 'driverLicense', 'transporterCompany',
+          'suratJalanNumber', 'weighInAt', 'weighOutAt',
+          'firstWeightKg', 'secondWeightKg', 'brutoKg', 'taraKg', 'nettoAwalKg',
+          'totalDeductionPercent', 'totalDeductionKg', 'nettoBersihKg',
+          'fruitGrading', 'unitPriceRp', 'totalValueRp',
+          'contractId', 'contractNumber', 'doId', 'doNumber',
+          'sealTopNumber', 'sealBottomNumber', 'loadingTempC',
+          'ffaPercent', 'moisturePercent', 'impuritiesPercent',
+          'destinationWeightKg', 'operatorName', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ticketNumber is string && data.ticketNumber.size() >= 1 && data.ticketNumber.size() <= 64
+        && data.transactionType is string && data.transactionType.size() <= 20
+        && data.transactionType in ['Penerimaan', 'Pengiriman']
+        && data.status is string && data.status.size() <= 20
+        && data.status in ['Timbang 1', 'Selesai', 'Dibatalkan']
+        && isValidId(data.commodityId)
+        && data.commodityName is string && data.commodityName.size() >= 1 && data.commodityName.size() <= 120
+        && data.commodityCategory is string && data.commodityCategory.size() <= 40
+        && data.gradeOrVariety is string && data.gradeOrVariety.size() <= 120
+        && data.plateNumber is string && data.plateNumber.size() >= 1 && data.plateNumber.size() <= 32
+        && data.vehicleType is string && data.vehicleType.size() <= 80
+        && data.origin is string && data.origin.size() >= 1 && data.origin.size() <= 160
+        && data.destinationOrPartner is string && data.destinationOrPartner.size() <= 160
+        && data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 120
+        && data.driverPhone is string && data.driverPhone.size() <= 40
+        && data.driverLicense is string && data.driverLicense.size() <= 64
+        && data.transporterCompany is string && data.transporterCompany.size() <= 160
+        && data.suratJalanNumber is string && data.suratJalanNumber.size() <= 80
+        && data.weighInAt is string && data.weighInAt.size() <= 40
+        && (data.weighOutAt == null || (data.weighOutAt is string && data.weighOutAt.size() <= 40))
+        && isNonNegNumber(data.firstWeightKg)
+        && (data.secondWeightKg == null || isNonNegNumber(data.secondWeightKg))
+        && isNonNegNumber(data.brutoKg)
+        && isNonNegNumber(data.taraKg)
+        && isNonNegNumber(data.nettoAwalKg)
+        && isNonNegNumber(data.totalDeductionPercent)
+        && isNonNegNumber(data.totalDeductionKg)
+        && isNonNegNumber(data.nettoBersihKg)
+        && isValidFruitGradingMap(data.fruitGrading)
+        && isNonNegNumber(data.unitPriceRp)
+        && isNonNegNumber(data.totalValueRp)
+        && (data.contractId == null || isValidId(data.contractId))
+        && data.contractNumber is string && data.contractNumber.size() <= 80
+        && (data.doId == null || isValidId(data.doId))
+        && data.doNumber is string && data.doNumber.size() <= 80
+        && data.sealTopNumber is string && data.sealTopNumber.size() <= 64
+        && data.sealBottomNumber is string && data.sealBottomNumber.size() <= 64
+        && (data.loadingTempC == null || isNonNegNumber(data.loadingTempC))
+        && (data.ffaPercent == null || isNonNegNumber(data.ffaPercent))
+        && (data.moisturePercent == null || isNonNegNumber(data.moisturePercent))
+        && (data.impuritiesPercent == null || isNonNegNumber(data.impuritiesPercent))
+        && (data.destinationWeightKg == null || isNonNegNumber(data.destinationWeightKg))
+        && data.operatorName is string && data.operatorName.size() <= 120
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Users & Isolated PII
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'seeded', 'updatedAt']);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+
+    // 5. Commodities Master
+    match /commodities/{commodityId} {
+      allow get: if isValidId(commodityId) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(commodityId)
+        && isValidCommodity(incoming(), commodityId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(commodityId)
+        && isValidCommodity(incoming(), commodityId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['defaultPriceRp', 'defaultDeductionPercent', 'defaultGradeOptions', 'name', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(commodityId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 6. CPO Contracts
+    match /contracts/{contractId} {
+      allow get: if isValidId(contractId) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(contractId)
+        && isValidContract(incoming(), contractId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(contractId)
+        && isValidContract(incoming(), contractId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin()
+          || (existing().status != 'Selesai' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'quotaKg', 'pricePerKg', 'transportRatePerKg', 'tolerancePercent', 'validUntil', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(contractId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 7. CPO Delivery Orders (Linked to Parent Contract)
+    match /deliveryOrders/{doId} {
+      allow get: if isValidId(doId) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(doId)
+        && isValidDeliveryOrder(incoming(), doId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/contracts/$(incoming().contractId))
+        && get(/databases/$(database)/documents/contracts/$(incoming().contractId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(doId)
+        && isValidDeliveryOrder(incoming(), doId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().contractId == existing().contractId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin()
+          || (existing().status == 'Berjalan' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'allocatedKg', 'dueDate', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(doId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 8. Weighbridge Tickets
+    match /tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid || isBootstrappedAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidWeighTicket(incoming(), ticketId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/commodities/$(incoming().commodityId))
+        && get(/databases/$(database)/documents/commodities/$(incoming().commodityId)).data.ownerId == request.auth.uid
+        && (
+          incoming().contractId == null
+          || (
+            exists(/databases/$(database)/documents/contracts/$(incoming().contractId))
+            && get(/databases/$(database)/documents/contracts/$(incoming().contractId)).data.ownerId == request.auth.uid
+          )
+        )
+        && (
+          incoming().doId == null
+          || (
+            exists(/databases/$(database)/documents/deliveryOrders/$(incoming().doId))
+            && get(/databases/$(database)/documents/deliveryOrders/$(incoming().doId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidWeighTicket(incoming(), ticketId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().ticketNumber == existing().ticketNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isBootstrappedAdmin()
+          || (
+            existing().status == 'Timbang 1'
+            && incoming().status in ['Timbang 1', 'Selesai', 'Dibatalkan']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'transactionType', 'status', 'commodityId', 'commodityName', 'commodityCategory', 'gradeOrVariety',
+              'plateNumber', 'vehicleType', 'origin', 'destinationOrPartner',
+              'driverName', 'driverPhone', 'driverLicense', 'transporterCompany', 'suratJalanNumber',
+              'weighOutAt', 'firstWeightKg', 'secondWeightKg', 'brutoKg', 'taraKg', 'nettoAwalKg',
+              'totalDeductionPercent', 'totalDeductionKg', 'nettoBersihKg', 'fruitGrading',
+              'unitPriceRp', 'totalValueRp', 'contractId', 'contractNumber', 'doId', 'doNumber',
+              'sealTopNumber', 'sealBottomNumber', 'loadingTempC', 'ffaPercent', 'moisturePercent',
+              'impuritiesPercent', 'destinationWeightKg', 'operatorName', 'notes', 'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'Selesai'
+            && incoming().status == 'Selesai'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['destinationWeightKg', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(ticketId) && existing().ownerId == request.auth.uid && existing().status == 'Timbang 1';
+    }
+  }
+}
